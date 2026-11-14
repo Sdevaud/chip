@@ -6,8 +6,11 @@
 #include <task1.h>
 
 #define LOG2NUM_NODES 4 // 16 nodes in total
+// 16 * 64 = 1024 bytes fot this table
 static node_t nodes[1 << LOG2NUM_NODES]
     // what does __aligned(X) do? (defined in defs.h)
+    // force that the adresse of nodes is a multiple of node_t = 64 bytes
+    // it can be releavent if we match this with the the cahe line
     __aligned(sizeof(node_t));
 
 static void print_layout() {
