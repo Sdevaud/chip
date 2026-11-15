@@ -14,6 +14,8 @@ static struct {
 /**
  * @brief Allocates memory from global storage.
  * Hint: How is this useful?
+ * this allow us to delcar only a pointer in the struct and put the data 
+ * in the memroy of alloc()
  *
  * @param sz Size of memory to allocate.
  * @return void*
