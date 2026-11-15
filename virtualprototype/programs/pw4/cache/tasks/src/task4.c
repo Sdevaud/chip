@@ -3,6 +3,10 @@
 #include <stdio.h>
 #include <task4.h>
 
+#define sol1 1
+// #define sol2 1
+// #define sol3 1
+
 // YOU ARE NOT SUPPOSED TO MODIFY ANY OF THE FOLLOWING MACROS.
 
 // old base address
@@ -21,7 +25,18 @@
 void init_dcache() {
     // YOU CAN MODIFY THIS.
     dcache_enable(0);
+#if sol1
     dcache_write_cfg(CACHE_FOUR_WAY | CACHE_SIZE_4K | CACHE_REPLACE_LRU | CACHE_WRITE_BACK);
+#endif
+
+#if sol2
+    dcache_write_cfg(CACHE_FOUR_WAY | CACHE_SIZE_4K | CACHE_REPLACE_LRU | CACHE_WRITE_THROUGH);
+#endif
+
+#if sol3
+// we deactivate the cache
+#endif
+
     dcache_enable(1);
 }
 
@@ -62,6 +77,9 @@ void bouncing_ball() {
         xpos += xdir;
         index = ypos * 12 + xpos;
         leds[index] = swap_u32(2);
+#if sol1
+        dcache_flush();
+#endif
         for (volatile long i = 0; i < 100000; i++)
             ;
     }

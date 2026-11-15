@@ -32,15 +32,6 @@ struct node_t {
     // 52 bytes
     char data[NODE_DATALEN];
 };
-/*
-The cache misses are mainly caused by the fact that the Gecko board's OpenRISC OR1300 processor uses 32-byte cache lines, while our `node_t` structure occupies 64 bytes.
-
-In the original structure layout, the two fields accessed by `node_count()`, `id` and `next`, are located in different 32-byte cache lines. Therefore, accessing both fields may require two cache-line loads, resulting in two cache misses per node.
-
-By rearranging the structure fields, for example by moving the `char` array to the end, we can place `id` and `next` within the same cache line. This reduces the number of cache-line loads required to access these fields from two to one.
-
-Since `char` has an alignment requirement of only 1 byte, moving the array to the end does not introduce additional padding in our structure. This optimization improves spatial locality without changing the total size of `node_t`.
-*/
 
 /**
  * @brief Initializes the nodes randomly.

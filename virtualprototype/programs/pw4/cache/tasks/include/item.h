@@ -20,8 +20,10 @@ struct item_t {
     unsigned id;
 
     /** @brief Item data. */
-    char data[ITEM_DATALEN];
+    char data;
 };
+
+//multiple of 8 byteslength of struct : 32+4 = 36 bytes
 
 /**
  * @brief Initializes items with random data.
