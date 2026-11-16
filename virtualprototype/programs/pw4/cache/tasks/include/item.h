@@ -20,7 +20,7 @@ struct item_t {
     unsigned id;
 
     /** @brief Item data. */
-    char data;
+    char *data;
 };
 
 //multiple of 8 byteslength of struct : 32+4 = 36 bytes
