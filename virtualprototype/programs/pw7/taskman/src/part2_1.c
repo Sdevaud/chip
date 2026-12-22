@@ -118,7 +118,7 @@ static void entry_task() {
 
     #endif
 
-    taskman_tick_wait_for(1000);
+    taskman_tick_wait_for(5000);
 
     printf("[ t = %10u ms ] %s: stopping the task manager loop\n", taskman_tick_now(), __func__);
     taskman_stop();

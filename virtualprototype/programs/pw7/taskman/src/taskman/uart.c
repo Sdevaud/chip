@@ -108,7 +108,45 @@ static int can_resume(struct taskman_handler* handler, void* stack, void* arg) {
     // Note: do not write the new line character
 
 
-    IMPLEMENT_ME;
+    // IMPLEMENT_ME;
+
+    die_if_not(uart_handler.stack == stack);
+
+    // Handle an empty destination buffer
+    if (wait_data->buffer_capacity == 0) {
+        uart_handler.stack = NULL;
+        return 1;
+    }
+
+    int newline = 0;
+
+    // Transfer data from the UART buffer to the destination buffer
+    while (uart_buffer_nonempty(uart_buffer) &&
+           wait_data->length < wait_data->buffer_capacity - 1) {
+
+        uint8_t data = uart_buffer_pop(uart_buffer);
+
+        if (data == '\n') {
+            newline = 1;
+            break;
+        }
+
+        wait_data->buffer[wait_data->length] = data;
+        ++wait_data->length;
+    }
+
+    // Resume if a newline was found or the destination buffer is full
+    if (newline || wait_data->length == wait_data->buffer_capacity - 1) {
+
+        wait_data->buffer[wait_data->length] = '\0';
+        uart_handler.stack = NULL;
+
+        return 1;
+    }
+
+    return 0;
+
+
 }
 
 static void loop(struct taskman_handler* handler) {
@@ -121,9 +159,17 @@ static void loop(struct taskman_handler* handler) {
     // You can discard data if the buffer is full.
     // see: support/src/uart.c for help.
 
+    // IMPLEMENT_ME;
 
-    IMPLEMENT_ME;
-}
+    while (uart[UART_LINE_STATUS_REGISTER] & UART_RX_AVAILABLE_MASK) {
+
+            uint8_t data = (uint8_t)*uart;
+
+            if (uart_buffer_nonfull(uart_buffer)) {
+                uart_buffer_put(uart_buffer, data);
+            }
+        }
+    }
 
 void taskman_uart_glinit() {
     uart_handler.handler.name = "uart";

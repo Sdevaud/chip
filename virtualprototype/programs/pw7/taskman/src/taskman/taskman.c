@@ -3,6 +3,7 @@
 #include <defs.h>
 #include <locks.h>
 #include <taskman/taskman.h>
+#include <stdio.h>
 
 #include <implement_me.h>
 
@@ -81,8 +82,44 @@ void* taskman_spawn(coro_fn_t coro_fn, void* arg, size_t stack_sz) {
     // (3) register the coroutine in the tasks array
     // use die_if_not() statements to handle error conditions (like no memory)
 
+    // IMPLEMENT_ME;
 
-    IMPLEMENT_ME;
+    // (1)
+ if (stack_sz > TASKMAN_STACK_SIZE - taskman.stack_offset) {
+        printf(
+            "Not enough stack memory in taskman:\n"
+            "Maximum: %zu bytes\n"
+            "Currently used: %zu bytes\n"
+            "Requested: %zu bytes\n",
+            (size_t)TASKMAN_STACK_SIZE, taskman.stack_offset, stack_sz
+        );
+        die_if_not(0);
+    }
+
+    if (taskman.tasks_count >= TASKMAN_NUM_TASKS) {
+        printf("Maximum number of tasks reached: %zu\n",
+               (size_t)TASKMAN_NUM_TASKS);
+        die_if_not(0);
+    }
+
+    // (2)
+
+    void* stack = &taskman.stack[taskman.stack_offset];
+    coro_init(stack, stack_sz, coro_fn, arg);
+    struct task_data* data = coro_data(stack);
+
+    data->wait.handler = NULL;
+    data->wait.arg = NULL;
+    data->running = 0;
+
+    taskman.stack_offset += stack_sz;
+
+    // (3)
+
+    taskman.tasks[taskman.tasks_count] = stack;
+    ++taskman.tasks_count;
+
+    return stack;
 }
 
 void taskman_loop() {
@@ -92,9 +129,38 @@ void taskman_loop() {
     //        * it yielded using `taskman_yield`.
     //        * the waiting handler says it can be resumed.
 
-    while (!taskman.should_stop) {
+    // IMPLEMENT_ME;
 
-        IMPLEMENT_ME;
+    while (!taskman.should_stop) {
+        // (a)
+        for (size_t i = 0; i < taskman.handlers_count; ++i) {
+            struct taskman_handler* handler = taskman.handlers[i];
+            if (handler->loop != NULL) handler->loop(handler);
+        }
+
+        // (b)
+        for (size_t i = 0; i < taskman.tasks_count; ++i) {
+            void* stack = taskman.tasks[i];
+            struct task_data* data = coro_data(stack);
+
+            // Skip completed or already running tasks
+            if (coro_completed(stack, NULL) || data->running) {
+                continue;
+            }
+
+            // Check whether the task can resume
+            struct taskman_handler* handler = data->wait.handler;
+
+            // if handler == NULL can_resume is not evaluate
+            if (handler == NULL ||
+                handler->can_resume(handler, stack, data->wait.arg)) {
+
+                data->running = 1;
+                coro_resume(stack);
+                data->running = 0;
+            }
+        }
+
     }
 }
 
@@ -121,8 +187,17 @@ void taskman_wait(struct taskman_handler* handler, void* arg) {
     // Update the wait field of the task_data.
     // Yield if necessary.
 
+    // IMPLEMENT_ME;
 
-    IMPLEMENT_ME;
+     if (handler == NULL || !handler->on_wait(handler, stack, arg)) {
+        task_data->wait.handler = handler;
+        task_data->wait.arg = arg;
+
+        coro_yield();
+
+        task_data->wait.handler = NULL;
+        task_data->wait.arg = NULL;
+    }
 }
 
 void taskman_yield() {
