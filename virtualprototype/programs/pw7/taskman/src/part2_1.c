@@ -44,7 +44,7 @@ static void up_task() {
  *
  */
 static void uart_task() {
-    uint8_t buf[4096 /* vary this, maybe. */];
+    uint8_t buf[8 /* vary this, maybe. */];
     int total_len = 0;
 
     while (1) {
@@ -118,7 +118,7 @@ static void entry_task() {
 
     #endif
 
-    taskman_tick_wait_for(5000);
+    taskman_tick_wait_for(10000);
 
     printf("[ t = %10u ms ] %s: stopping the task manager loop\n", taskman_tick_now(), __func__);
     taskman_stop();

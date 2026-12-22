@@ -14,6 +14,13 @@ static void test_fn() {
     printf("func = %s, data = 0x%x\n", __func__, *(uint32_t*)coro_data(NULL));
 
     /* what happens if we use the return keyword in a coroutine? */
+    /* Using a normal return in test_fn() does not mark the coroutine
+    * as completed or restore the caller's context. Since the Link
+    * Register is initialized with the address of test_fn(), a normal
+    * return may restart the coroutine.
+    * Therefore, coro_return() must be used to terminate the coroutine.
+    * Normal return statements remain valid in nested functions like f().
+    */
     for (int i = 0; i < 4; ++i) {
         printf("func = %s, i = %d, arg = 0x%x\n", __func__, i, coro_arg());
         coro_yield();

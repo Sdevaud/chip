@@ -84,8 +84,10 @@ void* taskman_spawn(coro_fn_t coro_fn, void* arg, size_t stack_sz) {
 
     // IMPLEMENT_ME;
 
+    TASKMAN_LOCK();
+
     // (1)
- if (stack_sz > TASKMAN_STACK_SIZE - taskman.stack_offset) {
+    if (stack_sz > TASKMAN_STACK_SIZE - taskman.stack_offset) {
         printf(
             "Not enough stack memory in taskman:\n"
             "Maximum: %zu bytes\n"
@@ -103,21 +105,22 @@ void* taskman_spawn(coro_fn_t coro_fn, void* arg, size_t stack_sz) {
     }
 
     // (2)
-
     void* stack = &taskman.stack[taskman.stack_offset];
     coro_init(stack, stack_sz, coro_fn, arg);
     struct task_data* data = coro_data(stack);
 
     data->wait.handler = NULL;
     data->wait.arg = NULL;
+
     data->running = 0;
 
     taskman.stack_offset += stack_sz;
 
     // (3)
-
     taskman.tasks[taskman.tasks_count] = stack;
     ++taskman.tasks_count;
+
+    TASKMAN_RELEASE();
 
     return stack;
 }
@@ -130,8 +133,15 @@ void taskman_loop() {
     //        * the waiting handler says it can be resumed.
 
     // IMPLEMENT_ME;
+    
+    while (1) {
+        TASKMAN_LOCK();
 
-    while (!taskman.should_stop) {
+        if (taskman.should_stop) {
+            TASKMAN_RELEASE();
+            break;
+        }
+
         // (a)
         for (size_t i = 0; i < taskman.handlers_count; ++i) {
             struct taskman_handler* handler = taskman.handlers[i];
@@ -139,12 +149,12 @@ void taskman_loop() {
         }
 
         // (b)
-        for (size_t i = 0; i < taskman.tasks_count; ++i) {
+        for (size_t i = 0; i < taskman.tasks_count && !taskman.should_stop; ++i) {
             void* stack = taskman.tasks[i];
             struct task_data* data = coro_data(stack);
 
             // Skip completed or already running tasks
-            if (coro_completed(stack, NULL) || data->running) {
+            if (data->running || coro_completed(stack, NULL)) {
                 continue;
             }
 
@@ -156,11 +166,17 @@ void taskman_loop() {
                 handler->can_resume(handler, stack, data->wait.arg)) {
 
                 data->running = 1;
+
+                TASKMAN_RELEASE();
+
                 coro_resume(stack);
+
+                TASKMAN_LOCK();
+
                 data->running = 0;
             }
         }
-
+        TASKMAN_RELEASE();
     }
 }
 
@@ -171,11 +187,13 @@ void taskman_stop() {
 }
 
 void taskman_register(struct taskman_handler* handler) {
+    TASKMAN_LOCK();
     die_if_not(handler != NULL);
     die_if_not(taskman.handlers_count < TASKMAN_NUM_HANDLERS);
 
     taskman.handlers[taskman.handlers_count] = handler;
     taskman.handlers_count++;
+    TASKMAN_RELEASE();
 }
 
 void taskman_wait(struct taskman_handler* handler, void* arg) {
@@ -189,15 +207,23 @@ void taskman_wait(struct taskman_handler* handler, void* arg) {
 
     // IMPLEMENT_ME;
 
-     if (handler == NULL || !handler->on_wait(handler, stack, arg)) {
+    TASKMAN_LOCK();
+
+    if (handler == NULL || !handler->on_wait(handler, stack, arg)) {
+        
         task_data->wait.handler = handler;
         task_data->wait.arg = arg;
 
+        TASKMAN_RELEASE();
+
         coro_yield();
+
+        TASKMAN_LOCK();
 
         task_data->wait.handler = NULL;
         task_data->wait.arg = NULL;
     }
+    TASKMAN_RELEASE();
 }
 
 void taskman_yield() {
